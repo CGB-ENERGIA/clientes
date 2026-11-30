@@ -2083,7 +2083,7 @@ notasStore.fetchNotas()
 }
 .lista-header {
   display: grid;
-  grid-template-columns: 130px 110px 220px 150px 1fr 90px 130px 110px;
+  grid-template-columns: 130px 110px 200px 150px 1fr 90px 175px 110px;
   gap: 12px;
   padding: 12px 16px;
   font-size: 10.5px;
@@ -2113,7 +2113,7 @@ notasStore.fetchNotas()
 .lista-row {
   --st: #94a3b8;
   display: grid;
-  grid-template-columns: 130px 110px 220px 150px 1fr 90px 130px 110px;
+  grid-template-columns: 130px 110px 200px 150px 1fr 90px 175px 110px;
   align-items: center;
   gap: 12px;
   padding: 11px 16px;
@@ -2156,7 +2156,7 @@ notasStore.fetchNotas()
 .body--dark .info-destaque--cliente { color: #86efac; }
 .lista-status { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
 .lista-status .badge-apagada { margin-left: 0; }
-.lista-equipe { display: inline-flex; align-items: center; gap: 3px; width: 100%; justify-content: center; font-size: 11px; font-weight: 700; color: #5d4037; background: #fff8e1; border-radius: 8px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lista-equipe { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; max-width: 100%; justify-content: center; text-align: center; font-size: 11px; font-weight: 700; line-height: 1.3; color: #5d4037; background: #fff8e1; border-radius: 8px; padding: 3px 8px; white-space: normal; font-variant-numeric: tabular-nums; }
 .body--dark .lista-equipe { background: rgba(255,202,40,0.12); color: #ffe082; }
 .lista-acao { display: flex; justify-content: center; align-items: center; gap: 4px; }
 .lista-acao :deep(.q-btn:not(.q-btn--round)) { border-radius: 999px; padding: 3px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
