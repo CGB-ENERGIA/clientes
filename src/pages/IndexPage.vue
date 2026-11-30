@@ -847,9 +847,11 @@
                   <span class="bloco-titulo"><q-icon name="construction" size="18px" /> Etapa 1 · Registro de campo</span>
                   <q-btn
                     v-if="registrosCampo.length"
-                    label="Apagar tudo" icon="delete_sweep" no-caps flat dense size="sm" color="negative"
+                    icon="delete_sweep" flat round dense color="negative" aria-label="Apagar todos os registros do campo"
                     @click="apagarRegistrosCampo"
-                  />
+                  >
+                    <q-tooltip>Apagar todos os registros do campo</q-tooltip>
+                  </q-btn>
                 </div>
 
                 <div v-if="carregandoCampo" class="vazio-bloco">
@@ -2205,7 +2207,7 @@ notasStore.fetchNotas()
 /* Corpo: coluna principal (Etapa 2) + lateral (Etapa 1) */
 .dlg-corpo { flex: 1; overflow-y: auto; padding: 22px 24px 28px; }
 .dlg-grade {
-  display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 420px); gap: 20px;
   max-width: 1480px; margin: 0 auto; align-items: start;
 }
 .dlg-principal { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -2232,7 +2234,7 @@ notasStore.fetchNotas()
 /* Blocos (seções) */
 .bloco { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); min-width: 0; }
 .bloco-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
-.bloco-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; letter-spacing: -0.005em; color: var(--text-primary); }
+.bloco-titulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; font-size: 14px; font-weight: 800; letter-spacing: -0.005em; color: var(--text-primary); }
 .bloco-titulo .q-icon { color: var(--accent); }
 .bloco-corpo { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
 .bloco--lateral { width: 100%; display: flex; flex-direction: column; }
@@ -2303,8 +2305,8 @@ notasStore.fetchNotas()
 .seg-op--nao.seg-op--on { background: #dc2626; color: #fff; }
 
 .cli-campos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 14px; align-items: start; }
-.cli-c-nome { grid-column: span 6; }
-.cli-c-padrao { grid-column: span 2; }
+.cli-c-nome { grid-column: span 5; }
+.cli-c-padrao { grid-column: span 3; }
 .cli-c-conta { grid-column: span 4; }
 .cli-c-medidor { grid-column: span 4; }
 .cli-c-fotos { grid-column: span 8; display: flex; flex-direction: column; justify-content: center; min-height: 40px; }
