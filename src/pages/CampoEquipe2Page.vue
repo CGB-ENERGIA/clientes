@@ -96,6 +96,9 @@
         </button>
       </div>
 
+      <!-- Material aplicado na obra -->
+      <MateriaisCampo ref="materiaisRef" :nota="notaAtiva.nota" etapa="equipe2" :equipe="equipe" />
+
       <!-- Clientes e medidores -->
       <div class="eq2-cartao">
         <div class="eq2-titulo">Clientes e medidores <small>{{ clientesProntos }} de {{ clientes.length }}</small></div>
@@ -177,6 +180,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { supabase } from 'boot/supabase'
 import SeletorLista from 'components/SeletorLista.vue'
+import MateriaisCampo from 'components/MateriaisCampo.vue'
+import { enviarMateriaisPendentes } from 'src/utils/materiais'
 import { usarEstadoPersistido } from 'src/utils/estadoPersistido'
 import { normalizarEquipe, opcoesEquipe } from 'src/utils/equipes'
 import { vMaiuscula, maiusculo } from 'src/utils/maiuscula'
@@ -410,7 +415,10 @@ function voltarLista () {
   carregarNotas()
 }
 
+const materiaisRef = ref(null)
+
 async function salvar (concluir) {
+  await materiaisRef.value?.salvarAgora()
   const payload = clientes.value.map(c => ({
     nome: maiusculo(c.nome).trim(),
     padrao: '',
@@ -490,7 +498,7 @@ async function restaurarAberta () {
   }
 }
 
-onMounted(restaurarAberta)
+onMounted(() => { enviarMateriaisPendentes(); restaurarAberta() })
 </script>
 
 <style scoped>

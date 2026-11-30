@@ -915,6 +915,32 @@
                   </div>
                 </div>
               </section>
+
+              <!-- Material aplicado (registrado pelas equipes no app de campo) -->
+              <section class="bloco">
+                <div class="bloco-cab">
+                  <span class="bloco-titulo"><q-icon name="inventory_2" size="18px" /> Material aplicado</span>
+                </div>
+                <div v-if="!materiaisEtapas.length" class="vazio-bloco">
+                  <q-icon name="inventory_2" size="30px" />
+                  <div class="vazio-bloco-titulo">Nenhum material registrado</div>
+                  <div class="vazio-bloco-sub">As equipes registram no app de campo.</div>
+                </div>
+                <div v-else class="matd">
+                  <div v-for="m in materiaisEtapas" :key="m.etapa" class="matd-grupo">
+                    <div class="matd-cab">
+                      <span class="matd-etapa">{{ m.etapa === 'equipe1' ? 'Equipe 1' : 'Equipe 2' }}<template v-if="m.equipe"> · {{ m.equipe }}</template></span>
+                      <span class="matd-quando">{{ formatarDataCompleta(m.atualizado_em) }}</span>
+                    </div>
+                    <ul class="matd-lista">
+                      <li v-for="(it, i) in m.itens" :key="i">
+                        <span class="matd-q">{{ formatarQtd(it.quantidade) }}</span>
+                        <span class="matd-nome">{{ it.material }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
             </aside>
 
           </div>
@@ -1497,9 +1523,20 @@ function abrirDialog (g) {
   }
 }
 
+// Material aplicado registrado pelas equipes (equipe 1 e Equipe 2) para a nota aberta
+const materiaisNota = ref({})
+const materiaisEtapas = computed(() => ['equipe1', 'equipe2']
+  .filter(e => materiaisNota.value?.[e]?.itens?.length)
+  .map(e => ({ etapa: e, ...materiaisNota.value[e] })))
+function formatarQtd (q) { return Number(q).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) }
+
 async function abrirNotaDialog (nota) {
   dialogGrupo.value = false
   notaAtiva.value = nota
+  materiaisNota.value = {}
+  supabase.rpc('materiais_carregar', { p_nota: nota.nota }).then(({ data }) => {
+    if (notaAtiva.value?.nota === nota.nota) materiaisNota.value = data || {}
+  })
   clientes.splice(0, clientes.length)
   registrosCampo.value = []
   tentouSalvar.value = false
@@ -2171,7 +2208,7 @@ notasStore.fetchNotas()
   max-width: 1480px; margin: 0 auto; align-items: start;
 }
 .dlg-principal { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.dlg-lateral { position: sticky; top: 0; max-height: calc(100dvh - 250px); display: flex; }
+.dlg-lateral { position: sticky; top: 0; max-height: calc(100dvh - 250px); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
 @media (max-width: 1100px) {
   .dlg-grade { grid-template-columns: minmax(0, 1fr); }
   .dlg-lateral { position: static; max-height: none; order: 2; }
@@ -2197,9 +2234,16 @@ notasStore.fetchNotas()
 .bloco-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; letter-spacing: -0.005em; color: var(--text-primary); }
 .bloco-titulo .q-icon { color: var(--accent); }
 .bloco-corpo { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
-.bloco--lateral { width: 100%; display: flex; flex-direction: column; overflow: hidden; }
-.bloco--lateral .bloco-cab { flex-shrink: 0; }
-.bloco--lateral .cmp { overflow-y: auto; }
+.bloco--lateral { width: 100%; display: flex; flex-direction: column; }
+.matd { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px 18px; }
+.matd-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.matd-etapa { font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.matd-quando { font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.matd-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.matd-lista li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: baseline; padding: 7px 12px; font-size: 12.5px; }
+.matd-lista li + li { border-top: 1px solid var(--border); }
+.matd-q { font-weight: 800; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.matd-nome { color: var(--text-primary); font-weight: 600; }
 
 .vazio-bloco { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 34px 16px; color: var(--text-secondary); text-align: center; }
 .vazio-bloco-titulo { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 6px; }

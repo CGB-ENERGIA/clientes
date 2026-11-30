@@ -321,6 +321,7 @@ import MapaNotas from 'components/MapaNotas.vue'
 import { temCoordenada, iniciarDeslocamento, distanciaKm, formatarDistancia } from 'src/utils/rota'
 import { ordenarRoteiro } from 'src/utils/roteiro'
 import { normalizarEquipe, opcoesEquipe } from 'src/utils/equipes'
+import { enviarMateriaisPendentes } from 'src/utils/materiais'
 
 const $q         = useQuasar()
 const router     = useRouter()
@@ -616,6 +617,7 @@ async function recarregar () {
 }
 
 onMounted(async () => {
+  enviarMateriaisPendentes()
   if (store.sessao) { router.replace('/campo/registro'); return }
   // Nota que ficou "em andamento" sem sessão ativa (app fechado) volta como pausada
   store.plano.itens.filter(i => i.estado === 'atual').forEach(i => store.marcarNoPlano(i.nota, 'pausada'))

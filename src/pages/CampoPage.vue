@@ -150,6 +150,11 @@
       </template>
     </div>
 
+    <!-- ── MATERIAL APLICADO ─────────────────────────────────── -->
+    <section v-if="!fotoPrincipal && store.sessao?.nota" class="cp-materiais">
+      <MateriaisCampo ref="materiaisRef" :nota="store.sessao.nota" etapa="equipe1" :equipe="store.sessao.equipe" />
+    </section>
+
     <!-- ── RODAPÉ: pausar e retomar outro dia ─────────────────── -->
     <footer v-if="!fotoPrincipal" class="cp-footer">
       <button v-if="store.registros.length" class="cp-btn-finalizar" @click="finalizarNota">
@@ -259,6 +264,7 @@ import { useCampoStore } from 'stores/campo'
 import { useNotasStore } from 'stores/notas'
 import ImprevistoDialog from 'components/ImprevistoDialog.vue'
 import MapaNotas from 'components/MapaNotas.vue'
+import MateriaisCampo from 'components/MateriaisCampo.vue'
 import { temCoordenada } from 'src/utils/rota'
 import { vMaiuscula } from 'src/utils/maiuscula'
 
@@ -593,6 +599,8 @@ function onImprevistoEnviado ({ enviado }) {
   router.push('/campo')
 }
 
+const materiaisRef = ref(null)
+
 function finalizarNota () {
   const total = store.registros.length
   const nota  = store.sessao?.nota
@@ -607,6 +615,7 @@ function finalizarNota () {
     cancel: { label: 'Voltar', flat: true },
     ok: { label: 'Finalizar', color: 'positive', unelevated: true }
   }).onOk(async () => {
+    await materiaisRef.value?.salvarAgora()
     const { enviado } = await store.finalizarSessao()
     store.carregarResumo()
     $q.notify({
@@ -635,6 +644,7 @@ function concluirMaisTarde () {
     cancel: { label: 'Voltar', flat: true },
     ok: { label: 'Pausar turno', color: 'warning', unelevated: true }
   }).onOk(async () => {
+    await materiaisRef.value?.salvarAgora()
     if (store.online && store.fila.length) await store.sincronizar()
     const nota = store.sessao?.nota
     store.pausarSessao()
@@ -897,6 +907,7 @@ onUnmounted(() => {
 
 /* Lista */
 .cp-list { flex: 1; padding: 0 16px 24px; }
+.cp-materiais { padding: 0 16px 24px; }
 .cp-list-header {
   display: flex; align-items: center; justify-content: space-between;
   font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.4);
