@@ -573,26 +573,13 @@
     </q-dialog>
 
     <!-- Dialog preview foto medidor -->
-    <q-dialog v-model="fotoDialog">
-      <q-card style="max-width:95vw">
-        <q-bar style="background:#0a1628;color:#fff;min-height:42px">
-          <q-icon name="photo_camera" size="16px" />
-          <span class="q-ml-sm text-weight-bold" style="font-size:13px">{{ fotoDialogTitulo }}</span>
-          <q-space />
-          <q-btn icon="close" flat dense round color="white" v-close-popup />
-        </q-bar>
-        <q-card-section class="q-pa-sm">
-          <img :src="fotoDialogLista[fotoDialogIdx]" style="max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px" />
-        </q-card-section>
-        <q-card-actions v-if="fotoDialogLista.length > 1" align="between" class="items-center q-pt-none">
-          <q-btn flat round icon="chevron_left" :disable="fotoDialogIdx === 0" @click="fotoDialogIdx--" />
-          <span class="text-caption text-grey-8">
-            {{ fotoDialogIdx === 0 ? 'Foto principal' : `Adicional ${fotoDialogIdx}` }} · {{ fotoDialogIdx + 1 }} de {{ fotoDialogLista.length }}
-          </span>
-          <q-btn flat round icon="chevron_right" :disable="fotoDialogIdx >= fotoDialogLista.length - 1" @click="fotoDialogIdx++" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <VisualizadorFotos
+      v-model="fotoDialog"
+      v-model:indice="fotoDialogIdx"
+      :fotos="fotoDialogLista"
+      :legendas="fotoDialogLegendas"
+      :titulo="fotoDialogTitulo"
+    />
 
     <!-- ══════════════════════════════════════════════════════════════
          DIALOG — Etapa 2: Registro de clientes (escritório)
@@ -731,7 +718,7 @@
                   />
                   <div class="fotos-linha">
                     <div v-for="(url, i) in servicoEquipe2.fotos" :key="url" class="foto-quadro">
-                      <img :src="url" alt="Foto do serviço" />
+                      <img :src="url" alt="Foto do serviço" class="foto-clicavel" title="Abrir foto" @click="verFotosServico(i)" />
                       <q-btn round dense size="xs" icon="close" color="negative" class="foto-quadro-x" aria-label="Remover foto" @click="removerFotoServico(i)" />
                     </div>
                     <button type="button" class="foto-add foto-add--grande" :disabled="servicoSalvando" @click="fotoServicoInput?.click()">
@@ -810,7 +797,7 @@
                             <span>{{ c.fotos.length ? 'Adicionar foto' : 'Foto do medidor *' }}</span>
                           </button>
                           <div v-for="(f, fi) in c.fotos" :key="f.preview" class="medidor-thumb-wrap">
-                            <img :src="f.preview" class="medidor-thumb" title="Ver foto ampliada" alt="Foto do medidor" @click="verFoto(f.preview)" />
+                            <img :src="f.preview" class="medidor-thumb" title="Ver foto ampliada" alt="Foto do medidor" @click="verFotosCliente(c, fi)" />
                             <q-btn
                               icon="close" round dense unelevated size="6px"
                               color="negative" class="medidor-thumb-remove" aria-label="Remover foto"
@@ -993,6 +980,7 @@ import { useNotasStore } from 'stores/notas'
 import { useApontamentoStore } from 'stores/apontamento'
 import { supabase } from 'boot/supabase'
 import { baixarFotosZip } from 'src/utils/baixarFotos'
+import VisualizadorFotos from 'components/VisualizadorFotos.vue'
 import MapaNotas from 'components/MapaNotas.vue'
 import ProgInfo from 'components/ProgInfo.vue'
 
@@ -1436,6 +1424,7 @@ const clienteIndexFoto = ref(null)
 const fotoDialogLista  = ref([])
 const fotoDialogIdx    = ref(0)
 const fotoDialogTitulo = ref('Foto do Medidor')
+const fotoDialogLegendas = ref([])
 const fotoDialog       = ref(false)
 const objectUrls       = []
 const tentouSalvar     = ref(false)
@@ -1625,8 +1614,22 @@ function removerFoto (c, fi) {
   if (f?.file) URL.revokeObjectURL(f.preview)
 }
 
+function abrirFotos (lista, idx, titulo, legendas = []) {
+  fotoDialogLista.value = lista
+  fotoDialogLegendas.value = legendas
+  fotoDialogIdx.value = idx
+  fotoDialogTitulo.value = titulo
+  fotoDialog.value = true
+}
+function verFotosServico (i) {
+  abrirFotos([...servicoEquipe2.value.fotos], i, 'Fotos do serviço')
+}
+function verFotosCliente (c, i) {
+  abrirFotos(c.fotos.map(f => f.preview || f.url), i, `Medidor · ${c.nome || 'cliente'}`)
+}
 function verFoto (url) {
   fotoDialogLista.value = [url]
+  fotoDialogLegendas.value = []
   fotoDialogIdx.value = 0
   fotoDialogTitulo.value = 'Foto do Medidor'
   fotoDialog.value = true
@@ -1664,6 +1667,7 @@ async function baixarFotosDaNota () {
 
 function verFotosPoste (r) {
   fotoDialogLista.value = [r.foto_url, ...(r.fotos_extras || [])].filter(Boolean)
+  fotoDialogLegendas.value = fotoDialogLista.value.map((_, i) => i === 0 ? 'Foto principal' : `Adicional ${i}`)
   fotoDialogIdx.value = 0
   fotoDialogTitulo.value = `Fotos do PG ${r.pg_numero}`
   fotoDialog.value = true
@@ -2291,6 +2295,8 @@ notasStore.fetchNotas()
 .foto-quadro { position: relative; width: 100px; height: 100px; }
 .foto-quadro img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
 .foto-quadro-x { position: absolute; top: 4px; right: 4px; }
+.foto-clicavel { cursor: zoom-in; transition: filter 0.2s; }
+.foto-clicavel:hover { filter: brightness(1.08); }
 .cli-erro { margin-top: 4px; font-size: 11.5px; color: #dc2626; }
 
 /* Cartão de cliente */
