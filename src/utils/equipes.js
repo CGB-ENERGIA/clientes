@@ -1,5 +1,5 @@
 // Equipes que podem ser escolhidas nas telas de campo
-export const EQUIPES = ['MA-BCB-M001M', 'MA-BCB-O007M', 'MA-BCB-O009M', 'MULTIRÃO']
+export const EQUIPES = ['MA-BCB-M001M', 'MA-BCB-M011M', 'MA-BCB-M012M', 'MA-BCB-O007M', 'MA-BCB-O009M', 'MULTIRÃO']
 
 // Nome guardado por versões antigas do app: "MA-BCB-O007" é a mesma equipe que "MA-BCB-O007M"
 export function normalizarEquipe (nome) {
