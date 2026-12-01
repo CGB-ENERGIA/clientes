@@ -211,7 +211,8 @@ async function baixar () {
 .vf-palco { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
 .vf-palco--zoom { cursor: grab; }
 .vf-palco--arrastando { cursor: grabbing; }
-.vf-img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center; will-change: transform; transition: transform 0.12s ease-out; pointer-events: none; }
+/* A foto ocupa toda a área e se ajusta inteira (contain); o zoom é aplicado sobre essa área */
+.vf-img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; transform-origin: center center; will-change: transform; transition: transform 0.12s ease-out; pointer-events: none; }
 .vf-palco--arrastando .vf-img { transition: none; }
 
 .vf-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; }
@@ -219,7 +220,8 @@ async function baixar () {
 .vf-nav:disabled { opacity: 0.25; cursor: default; }
 .vf-nav--esq { left: 16px; }
 .vf-nav--dir { right: 16px; }
-.vf-dica { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,0.55); font-size: 12px; color: rgba(255,255,255,0.85); white-space: nowrap; pointer-events: none; }
+.vf-dica { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,0.55); font-size: 12px; color: rgba(255,255,255,0.85); white-space: nowrap; pointer-events: none; animation: vf-some 0.5s ease 3s forwards; }
+@keyframes vf-some { to { opacity: 0; } }
 
 .vf-minis { display: flex; gap: 8px; justify-content: center; padding: 10px 16px 14px; overflow-x: auto; flex-shrink: 0; }
 .vf-mini { flex-shrink: 0; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.06); cursor: pointer; opacity: 0.6; transition: opacity 0.2s, border-color 0.2s; }
