@@ -150,12 +150,13 @@ const navItems = [
   { to: '/dashboard', label: 'Dashboard',   icon: 'dashboard' },
   { to: '/',          label: 'Apontamento', icon: 'assignment' },
   { to: '/historico', label: 'Histórico',   icon: 'history' },
-  { to: '/notas',     label: 'Notas',       icon: 'table_chart' },
+  { to: '/notas',     label: 'Notas',       icon: 'table_chart', superadmin: true },
   { to: '/programacao', label: 'Programação', icon: 'event_note' },
-  { to: '/usuarios',  label: 'Usuários',    icon: 'group', admin: true }
+  { to: '/usuarios',  label: 'Usuários',    icon: 'group', superadmin: true }
 ]
 
-const navVisiveis = computed(() => navItems.filter(i => !i.admin || auth.isAdmin))
+// Notas e Usuários: somente superadmin
+const navVisiveis = computed(() => navItems.filter(i => !i.superadmin || auth.isSuperadmin))
 </script>
 
 <style scoped>

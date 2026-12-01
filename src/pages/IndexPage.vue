@@ -207,7 +207,7 @@
         <div class="text-subtitle1">
           {{ filtro ? 'Nenhuma nota encontrada para "' + filtro + '"' : semNotasMsg }}
         </div>
-        <q-btn v-if="!filtro && !notasStore.notas.length" label="Importar planilha" icon="upload_file" color="primary" flat class="q-mt-md" to="/notas" />
+        <q-btn v-if="!filtro && !notasStore.notas.length && auth.isSuperadmin" label="Importar planilha" icon="upload_file" color="primary" flat class="q-mt-md" to="/notas" />
       </div>
 
       <!-- ── Vista Lista ──────────────────────────────────────────── -->
@@ -977,6 +977,7 @@ import { ref, computed, reactive, onUnmounted } from 'vue'
 import { usarEstadoPersistido } from 'src/utils/estadoPersistido'
 import { useQuasar } from 'quasar'
 import { useNotasStore } from 'stores/notas'
+import { useAuthStore } from 'stores/auth'
 import { useApontamentoStore } from 'stores/apontamento'
 import { supabase } from 'boot/supabase'
 import { baixarFotosZip } from 'src/utils/baixarFotos'
@@ -986,6 +987,7 @@ import ProgInfo from 'components/ProgInfo.vue'
 
 const $q         = useQuasar()
 const notasStore = useNotasStore()
+const auth = useAuthStore()
 const subtituloAtualizacao = computed(() => {
   const d = notasStore.atualizadoEm
   if (!d) return notasStore.loading ? 'Carregando notas…' : 'Notas do último acesso'
