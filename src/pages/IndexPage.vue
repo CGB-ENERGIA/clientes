@@ -607,6 +607,14 @@
             <div class="dlg-titulo">Registro de clientes</div>
           </div>
           <q-space />
+          <q-btn
+            flat no-caps dense icon="download" class="dlg-status"
+            :label="baixandoFotos ? `Baixando ${baixandoFotos}` : `Baixar fotos (${fotosDaNota.length})`"
+            :disable="!fotosDaNota.length || !!baixandoFotos"
+            @click="baixarFotosDaNota"
+          >
+            <q-tooltip>Baixa todas as fotos desta nota num arquivo .zip, separadas por etapa</q-tooltip>
+          </q-btn>
           <q-btn-dropdown
             flat no-caps dense
             class="dlg-status"
@@ -984,6 +992,7 @@ import { useQuasar } from 'quasar'
 import { useNotasStore } from 'stores/notas'
 import { useApontamentoStore } from 'stores/apontamento'
 import { supabase } from 'boot/supabase'
+import { baixarFotosZip } from 'src/utils/baixarFotos'
 import MapaNotas from 'components/MapaNotas.vue'
 import ProgInfo from 'components/ProgInfo.vue'
 
@@ -1621,6 +1630,36 @@ function verFoto (url) {
   fotoDialogIdx.value = 0
   fotoDialogTitulo.value = 'Foto do Medidor'
   fotoDialog.value = true
+}
+
+// Todas as fotos da nota aberta, organizadas por pasta para o .zip
+const fotosDaNota = computed(() => {
+  const lista = []
+  for (const r of registrosCampo.value) {
+    const fotos = [r.foto_url, ...(r.fotos_extras || [])].filter(Boolean)
+    fotos.forEach((url, i) => lista.push({ url, pasta: '1_Etapa1_postes', nome: `PG_${r.pg_numero}${fotos.length > 1 ? '_' + (i + 1) : ''}` }))
+  }
+  ;(servicoEquipe2.value?.fotos || []).forEach((url, i) => lista.push({ url, pasta: '2_Servico', nome: `servico_${i + 1}` }))
+  clientes.forEach((c, ci) => {
+    (c.fotos || []).forEach((f, i) => {
+      const url = f.url || f.preview
+      if (url) lista.push({ url, pasta: '3_Clientes_medidores', nome: `${ci + 1}_${c.nome || 'cliente'}_medidor${c.fotos.length > 1 ? '_' + (i + 1) : ''}` })
+    })
+  })
+  return lista
+})
+const baixandoFotos = ref('')
+async function baixarFotosDaNota () {
+  const n = notaAtiva.value
+  if (!n || !fotosDaNota.value.length) return
+  const nome = `fotos_${n.projeto_info_sap || n.nota}_${n.nota}`
+  const { ok, falhas } = await baixarFotosZip(fotosDaNota.value, nome, (i, total) => { baixandoFotos.value = `${i}/${total}` })
+  baixandoFotos.value = ''
+  if (!ok) $q.notify({ type: 'negative', message: 'Não foi possível baixar as fotos. Verifique a internet e tente de novo.' })
+  else $q.notify({
+    type: falhas ? 'warning' : 'positive',
+    message: falhas ? `${ok} fotos baixadas; ${falhas} não puderam ser baixadas.` : `${ok} fotos baixadas em ${nome}.zip`
+  })
 }
 
 function verFotosPoste (r) {
