@@ -472,63 +472,51 @@
          DIALOG — Grupo de notas (mesmo Projeto SAP)
     ══════════════════════════════════════════════════════════════ -->
     <q-dialog v-model="dialogGrupo">
-      <q-card style="min-width:520px;max-width:95vw">
-        <q-bar style="background:#311b92;color:#fff;min-height:44px">
-          <q-icon name="folder_special" size="16px" />
-          <span class="q-ml-sm" style="font-size:14px;font-weight:700">
-            SAP {{ grupoAtivo?.projeto_info_sap }}
-          </span>
-          <q-chip dense color="deep-purple-3" text-color="deep-purple-10" size="sm" class="q-ml-sm">
-            {{ grupoAtivo?._notas?.length }} notas
-          </q-chip>
+      <q-card class="grp">
+        <header class="grp-topo">
+          <div>
+            <div class="grp-passo">Projeto SAP</div>
+            <div class="grp-titulo">{{ grupoAtivo?.projeto_info_sap }}</div>
+          </div>
+          <span class="grp-qtd">{{ grupoAtivo?._notas?.length }} notas</span>
           <q-space />
-          <q-btn icon="close" flat dense round color="white" v-close-popup />
-        </q-bar>
+          <q-btn icon="close" flat round dense class="grp-fechar" aria-label="Fechar" v-close-popup />
+        </header>
 
-        <!-- Info do grupo -->
-        <div class="grupo-info-bar">
-          <div class="grupo-info-chip">
-            <q-icon name="location_on" size="13px" />
-            <span>{{ grupoAtivo?.base }}</span>
+        <div class="grp-meta">
+          <div class="meta">
+            <span class="meta-lbl">Base</span>
+            <span class="meta-val">{{ grupoAtivo?.base || '—' }}</span>
           </div>
-          <div class="grupo-info-chip grupo-info-chip--pep">
-            <q-icon name="tag" size="13px" />
-            <span>{{ grupoAtivo?.pep || '—' }}</span>
+          <div class="meta">
+            <span class="meta-lbl">PEP</span>
+            <span class="meta-val meta-val--mono">{{ grupoAtivo?.pep || '—' }}</span>
           </div>
-          <div class="grupo-info-chip grupo-info-chip--postes">
-            <q-icon name="electrical_services" size="13px" />
-            <span>{{ grupoAtivo?._notas?.[0]?.postes ?? 0 }} postes</span>
+          <div class="meta">
+            <span class="meta-lbl">Postes</span>
+            <span class="meta-val"><q-icon name="electrical_services" size="15px" class="meta-ico--ambar" /> {{ grupoAtivo?._notas?.[0]?.postes ?? 0 }}</span>
           </div>
         </div>
 
-        <q-card-section class="q-pa-md q-pt-sm">
-          <div class="grupo-lista">
-            <div
-              v-for="n in grupoAtivo?._notas"
-              :key="n.nota"
-              class="grupo-item"
-              :class="'grupo-item--' + n.status"
-            >
-              <div class="grupo-item-left">
-                <div class="grupo-item-nota">{{ n.nota }}</div>
-                <div class="grupo-item-info">
-                  <span><q-icon name="people" size="11px" /> {{ n.qtd_clientes }} cliente{{ n.qtd_clientes !== 1 ? 's' : '' }}</span>
-                </div>
-              </div>
-              <span class="nc-status" :class="'nc-status--' + n.status">
-                <span class="nc-status-dot" />{{ labelStatus(n.status) }}
-              </span>
-              <q-btn
-                label="Abrir"
-                icon="open_in_new"
-                dense size="sm"
-                color="primary"
-                unelevated
-                @click="abrirNotaDialog(n)"
-              />
-            </div>
-          </div>
-        </q-card-section>
+        <div class="grp-lista">
+          <button
+            v-for="n in grupoAtivo?._notas"
+            :key="n.nota"
+            type="button"
+            class="grp-item"
+            :class="'lista-row--' + n.status"
+            @click="abrirNotaDialog(n)"
+          >
+            <span class="grp-item-txt">
+              <span class="grp-item-nota">{{ n.nota }}</span>
+              <span class="grp-item-info"><q-icon name="people" size="14px" /> {{ n.qtd_clientes }} cliente{{ n.qtd_clientes !== 1 ? 's' : '' }}</span>
+            </span>
+            <span class="nc-status" :class="'nc-status--' + n.status">
+              <span class="nc-status-dot" />{{ labelStatus(n.status) }}
+            </span>
+            <span class="grp-abrir">Abrir <q-icon name="chevron_right" size="18px" /></span>
+          </button>
+        </div>
       </q-card>
     </q-dialog>
 
@@ -2389,38 +2377,30 @@ notasStore.fetchNotas()
   white-space: nowrap;
 }
 
-/* ── Dialog grupo ── */
-.grupo-info-bar {
-  display: flex; flex-wrap: wrap; gap: 8px;
-  padding: 10px 16px;
-  background: #ede7f6;
-  border-bottom: 1px solid #d1c4e9;
+/* ── Dialog grupo (notas do mesmo Projeto SAP) ── */
+.grp { width: min(560px, 95vw); max-width: 95vw !important; border-radius: 18px !important; overflow: hidden; background: var(--bg-page) !important; color: var(--text-primary); }
+.grp-topo { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: #fff; background: linear-gradient(180deg, #0d1c34 0%, #0a1628 100%); }
+.grp-passo { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #ffca28; }
+.grp-titulo { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.grp-qtd { padding: 3px 10px; border-radius: 999px; background: rgba(255,202,40,0.16); color: #ffca28; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.grp-fechar { color: rgba(255,255,255,0.8); }
+.grp-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 48px; padding: 14px 18px; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+.grp-lista { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; max-height: 60vh; overflow-y: auto; }
+.grp-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: inherit; font: inherit; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: border-color 0.2s, box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.grupo-info-chip {
-  display: flex; align-items: center; gap: 5px;
-  padding: 4px 12px; border-radius: 20px;
-  background: #fff; border: 1.5px solid #b39ddb;
-  font-size: 12px; font-weight: 700; color: #4527a0;
-}
-.grupo-info-chip--pep  { border-color: #7e57c2; background: #f3e5f5; color: #6a1b9a; }
-.grupo-info-chip--postes { border-color: #f57c00; background: #fff3e0; color: #e65100; }
-
-.grupo-lista { display: flex; flex-direction: column; gap: 8px; }
-.grupo-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; border-radius: 12px;
-  border: 2px solid #e8eaf6;
-  background: #fafafa;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.grupo-item:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.08); border-color: #b39ddb; }
-.grupo-item-left { flex: 1; min-width: 0; }
-.grupo-item-nota { font-size: 16px; font-weight: 800; color: #0d1b2a; }
-.grupo-item-info {
-  display: flex; gap: 8px; margin-top: 2px;
-  font-size: 11px; color: #546e7a;
-}
-.grupo-item-info span { display: flex; align-items: center; gap: 3px; }
+.grp-item:hover { border-color: color-mix(in srgb, var(--st) 45%, var(--border)); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.grp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grp-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.grp-item-nota { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.grp-item-nota::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--st); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 20%, transparent); }
+.grp-item-info { display: inline-flex; align-items: center; gap: 4px; padding-left: 17px; font-size: 12px; color: var(--text-secondary); }
+.grp-abrir { display: inline-flex; align-items: center; gap: 2px; padding: 5px 8px 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--accent); background: var(--accent-light); white-space: nowrap; }
+.grp-item:hover .grp-abrir { background: var(--accent); color: #fff; }
+.body--dark .grp-item:hover .grp-abrir { color: #0d1117; }
+@media (prefers-reduced-motion: reduce) { .grp-item { transition: none; } .grp-item:hover { transform: none; } }
 
 /* ── Coluna CLIENTE na lista ── */
 .lista-cliente {
