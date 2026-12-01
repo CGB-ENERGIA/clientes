@@ -5,6 +5,11 @@ ALTER TABLE public.apontamentos ADD COLUMN IF NOT EXISTS descricao_servico TEXT;
 ALTER TABLE public.apontamentos ADD COLUMN IF NOT EXISTS fotos_servico      JSONB DEFAULT '[]';
 -- Lista de serviços da Etapa 2: cada item tem uma descrição e uma foto ([{ "descricao": "...", "foto": "url" }])
 ALTER TABLE public.apontamentos ADD COLUMN IF NOT EXISTS servicos           JSONB DEFAULT '[]';
+-- De onde veio a Etapa 2: 'pwa' = app da Equipe 2; vazio = sistema (escritório)
+ALTER TABLE public.apontamentos ADD COLUMN IF NOT EXISTS origem             TEXT;
+-- Registros antigos: conclusão pelo app sempre exigiu foto do serviço
+UPDATE public.apontamentos SET origem = 'pwa'
+WHERE origem IS NULL AND NOT rascunho AND jsonb_array_length(coalesce(fotos_servico, '[]'::jsonb)) > 0;
 
 DROP FUNCTION IF EXISTS public.equipe2_salvar(text, text, jsonb, jsonb, boolean);
 DROP FUNCTION IF EXISTS public.equipe2_carregar(text);
@@ -131,11 +136,11 @@ BEGIN
   IF v_apid IS NULL THEN
     INSERT INTO public.apontamentos
       (pep, nota, base, postes, pg_numeros, clientes, todos_atendidos, nao_atendidos, qtd_clientes_nota,
-       rascunho, descricao_servico, fotos_servico, servicos)
+       rascunho, descricao_servico, fotos_servico, servicos, origem)
     VALUES
       (coalesce(n.pep, ''), p_nota, n.base, v_postes, v_pgs, p_clientes,
        v_atendidos >= v_esperados AND jsonb_array_length(v_nao) = 0, v_nao, v_atendidos,
-       NOT p_concluir, nullif(trim(p_descricao), ''), p_fotos_servico, p_servicos)
+       NOT p_concluir, nullif(trim(p_descricao), ''), p_fotos_servico, p_servicos, 'pwa')
     RETURNING id INTO v_apid;
   ELSE
     UPDATE public.apontamentos SET
@@ -151,6 +156,7 @@ BEGIN
       descricao_servico = nullif(trim(p_descricao), ''),
       fotos_servico = p_fotos_servico,
       servicos = p_servicos,
+      origem = 'pwa',
       atualizado_em = now()
     WHERE id = v_apid;
   END IF;

@@ -27,6 +27,8 @@ export const useNotasStore = defineStore('notas', () => {
   const campoInicio = ref(new Map())
   // Notas com Etapa 2 salva como rascunho ("continuar depois")
   const notasComRascunho = ref(new Set())
+  // Notas com Etapa 2 concluída pelo app da Equipe 2 (PWA)
+  const notasEtapa2Pwa = ref(new Set())
   // Imprevistos em aberto reportados pelo PWA, agrupados por nota (mais recente primeiro)
   const imprevistosAbertos = ref(new Map())
 
@@ -54,9 +56,25 @@ export const useNotasStore = defineStore('notas', () => {
     return { error }
   }
 
+  async function carregarEtapa2Pwa () {
+    const consulta = colunas => fetchAll(() => supabase
+      .from('apontamentos')
+      .select(colunas)
+      .eq('rascunho', false)
+      .order('id'))
+    let { data, error } = await consulta('nota, origem, fotos_servico')
+    // Banco ainda sem a coluna "origem" (equipe2.sql não rodado): a conclusão pelo app sempre exige foto do serviço
+    if (error) ({ data, error } = await consulta('nota, fotos_servico'))
+    if (error || !data) return
+    notasEtapa2Pwa.value = new Set(data
+      .filter(a => a.origem !== undefined ? a.origem === 'pwa' : (a.fotos_servico || []).length > 0)
+      .map(a => a.nota))
+  }
+
   async function fetchNotas () {
     loading.value = true
     carregarImprevistos()
+    carregarEtapa2Pwa()
     const [{ data, error }, { data: regs }, { data: rascunhos }] = await Promise.all([
       fetchAll(() => supabase
         .from('notas_servico')
@@ -327,5 +345,5 @@ export const useNotasStore = defineStore('notas', () => {
     return data ?? []
   }
 
-  return { notas, notasViaPwa, campoInicio, notasComRascunho, imprevistosAbertos, resolverImprevistos, loading, atualizadoEm, importando, fetchNotas, importarXlsx, notasOptions, getNota, atualizarStatus, buscarRegistrosCampo, apagarNotas, removerMarcaApagada }
+  return { notas, notasViaPwa, notasEtapa2Pwa, campoInicio, notasComRascunho, imprevistosAbertos, resolverImprevistos, loading, atualizadoEm, importando, fetchNotas, importarXlsx, notasOptions, getNota, atualizarStatus, buscarRegistrosCampo, apagarNotas, removerMarcaApagada }
 })

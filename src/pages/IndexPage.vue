@@ -63,8 +63,8 @@
         </q-btn>
       </div>
 
-      <!-- ── Origem (somente na aba Concluídos) ───────────────────── -->
-      <div v-if="tabAtual === 'concluido'" class="origem-tabs">
+      <!-- ── Origem: o que cada etapa registrou pelo app de campo ── -->
+      <div class="origem-tabs">
         <span class="origem-tabs-label">Origem:</span>
         <button
           v-for="o in origemOpcoes"
@@ -1100,6 +1100,7 @@ const todasAgrupadas = computed(() => {
   const viaPwa = notasStore.notasViaPwa
   for (const g of grupos.values()) {
     g._viaPwa   = g._notas.some(n => viaPwa.has(n.nota))
+    g._etapa2Pwa = g._notas.some(n => notasStore.notasEtapa2Pwa.has(n.nota))
     g._apagada  = g._notas.some(n => n.apagada)
     g._rascunho = g.status !== 'concluido' && g._notas.some(n => notasStore.notasComRascunho.has(n.nota))
     g._imprevistos = g._notas.flatMap(n => notasStore.imprevistosAbertos.get(n.nota) || [])
@@ -1137,15 +1138,29 @@ usarEstadoPersistido('apontamento', {
   filtro, filtroBase, filtroPostes, filtroClientes, filtroStatus,
   tabAtual, vista, ordemInicio, dataInicio, somenteValidadas, somenteImprevistos, origemConcluidos
 })
+// Origem: o que foi feito pelo app de campo em cada etapa (vale para todas as abas)
+const ORIGEM_TESTE = {
+  pwa1: g => g._viaPwa,
+  pwa2: g => g._etapa2Pwa,
+  fora: g => !g._viaPwa && !g._etapa2Pwa
+}
+const notasDaAba = computed(() => tabAtual.value === 'todas'
+  ? todasAgrupadas.value
+  : todasAgrupadas.value.filter(g => g.status === tabAtual.value))
 const origemOpcoes = computed(() => {
-  const concl = todasAgrupadas.value.filter(g => g.status === 'concluido')
-  const pwa = concl.filter(g => g._viaPwa).length
+  const lista = notasDaAba.value
+  const conta = f => lista.filter(f).length
+  const concluidos = tabAtual.value === 'concluido'
   return [
-    { val: 'todas', label: 'Todos',              icon: 'apps',         count: concl.length,       tip: 'Todas as notas concluídas' },
-    { val: 'pwa',   label: 'Via PWA',            icon: 'smartphone',   count: pwa,                tip: 'Concluídas com registros de campo feitos pelo app CGB Campo' },
-    { val: 'banco', label: 'Já vieram concluídas', icon: 'cloud_download', count: concl.length - pwa, tip: 'Já constavam como concluídas na planilha importada, sem registros pelo app' },
+    { val: 'todas', label: 'Todos',          icon: 'apps',       count: lista.length,             tip: 'Todas as notas desta aba' },
+    { val: 'pwa1',  label: 'PWA · Etapa 1',  icon: 'construction', count: conta(ORIGEM_TESTE.pwa1), tip: 'Postes registrados pela equipe 1 no app de campo' },
+    { val: 'pwa2',  label: 'PWA · Etapa 2',  icon: 'people',     count: conta(ORIGEM_TESTE.pwa2), tip: 'Serviço e clientes concluídos pela Equipe 2 no app' },
+    { val: 'fora',  label: concluidos ? 'Já vieram concluídas' : 'Sem registro no app', icon: 'cloud_download', count: conta(ORIGEM_TESTE.fora),
+      tip: concluidos ? 'Já constavam como concluídas na planilha, sem registros pelo app' : 'Nenhuma das etapas foi registrada pelo app de campo' }
   ]
 })
+// Valor guardado por versões antigas ('pwa' / 'banco') volta para "Todos"
+if (!['todas', 'pwa1', 'pwa2', 'fora'].includes(origemConcluidos.value)) origemConcluidos.value = 'todas'
 
 const contadores = computed(() => {
   const gs = todasAgrupadas.value
@@ -1171,14 +1186,9 @@ const tabs = computed(() => [
 ])
 
 const notasFiltradas = computed(() => {
-  let lista = tabAtual.value === 'todas'
-    ? todasAgrupadas.value
-    : todasAgrupadas.value.filter(g => g.status === tabAtual.value)
+  let lista = notasDaAba.value
 
-  if (tabAtual.value === 'concluido' && origemConcluidos.value !== 'todas') {
-    const pwa = origemConcluidos.value === 'pwa'
-    lista = lista.filter(g => g._viaPwa === pwa)
-  }
+  if (ORIGEM_TESTE[origemConcluidos.value]) lista = lista.filter(ORIGEM_TESTE[origemConcluidos.value])
 
   if (somenteValidadas.value) {
     lista = lista.filter(g => g.status !== 'expurgo' && g.status !== 'sem_acesso')
@@ -1887,43 +1897,20 @@ notasStore.fetchNotas()
 .badge-apagada-x:hover { background: rgba(255,255,255,0.3); }
 
 /* ── Sub-abas de origem dos concluídos ── */
-.origem-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.origem-tabs-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary, #546e7a);
-  margin-right: 2px;
-}
+.origem-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.origem-tabs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-right: 2px; }
 .origem-tab {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: 20px;
-  border: 1.5px solid var(--border-color, #e0e0e0);
-  background: var(--bg-card, #fff);
-  color: var(--text-secondary, #546e7a);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary);
+  font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
 }
-.origem-tab-count {
-  background: rgba(0,0,0,0.08);
-  border-radius: 20px;
-  padding: 0 7px;
-  font-size: 11px;
-  font-weight: 700;
-}
-.origem-tab--active { border-color: #388e3c; background: #e8f5e9; color: #1b5e20; }
+.origem-tab:hover { color: var(--text-primary); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.origem-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.origem-tab-count { min-width: 24px; text-align: center; padding: 1px 8px; border-radius: 999px; background: var(--bg-card-alt); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.origem-tab--active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.origem-tab--active .origem-tab-count { background: var(--accent); color: #fff; }
+.body--dark .origem-tab--active .origem-tab-count { color: #0d1117; }
 
 /* ── Grid de notas ── */
 .nota-grid {
