@@ -172,7 +172,7 @@ async function alterarPerfil (linha, perfil) {
 }
 
 onMounted(() => {
-  if (!auth.isAdmin) { router.replace('/'); return }
+  if (!auth.isOwner) { router.replace('/'); return }
   carregar()
 })
 </script>

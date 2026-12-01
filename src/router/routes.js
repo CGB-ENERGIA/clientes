@@ -10,7 +10,7 @@ const routes = [
       { path: 'dashboard', component: () => import('pages/DashboardPage.vue') },
       { path: 'notas', component: () => import('pages/NotasPage.vue'), meta: { superadmin: true } },
       { path: 'programacao', component: () => import('pages/ProgramacaoPage.vue') },
-      { path: 'usuarios', component: () => import('pages/UsuariosPage.vue'), meta: { superadmin: true } }
+      { path: 'usuarios', component: () => import('pages/UsuariosPage.vue'), meta: { owner: true } }
     ]
   },
   // ── PWA Campo (sem autenticação Supabase) ─────────────────────

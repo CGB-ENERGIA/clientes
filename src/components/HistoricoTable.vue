@@ -55,10 +55,10 @@
 
     <template #body-cell-acoes="props">
       <q-td :props="props" class="text-center">
-        <q-btn icon="edit" flat round dense size="sm" color="primary" @click="abrirEdicao(props.row)">
+        <q-btn v-if="auth.isAdmin" icon="edit" flat round dense size="sm" color="primary" @click="abrirEdicao(props.row)">
           <q-tooltip>Editar</q-tooltip>
         </q-btn>
-        <q-btn icon="delete" flat round dense size="sm" color="negative" @click="confirmarExclusao(props.row)">
+        <q-btn v-if="auth.isAdmin" icon="delete" flat round dense size="sm" color="negative" @click="confirmarExclusao(props.row)">
           <q-tooltip>Excluir</q-tooltip>
         </q-btn>
       </q-td>
@@ -120,10 +120,12 @@ import { ref, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import * as XLSX from 'xlsx'
 import { useApontamentoStore } from 'stores/apontamento'
+import { useAuthStore } from 'stores/auth'
 import ClientesForm from './ClientesForm.vue'
 
 const $q = useQuasar()
 const store = useApontamentoStore()
+const auth = useAuthStore()
 
 const editDialog = ref(false)
 const editLoading = ref(false)

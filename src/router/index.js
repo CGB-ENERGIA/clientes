@@ -36,7 +36,10 @@ export default route(function (/* { store, ssrContext } */) {
 
     if (to.meta.requiresAuth && !auth.user) {
       next('/login')
-    } else if (to.matched.some(r => r.meta.superadmin) && !auth.isSuperadmin) {
+    } else if (
+      (to.matched.some(r => r.meta.superadmin) && !auth.isSuperadmin) ||
+      (to.matched.some(r => r.meta.owner) && !auth.isOwner)
+    ) {
       // Telas restritas ao superadmin: quem digitar o endereço volta para o Apontamento
       next('/')
     } else if (to.path === '/login' && auth.user) {

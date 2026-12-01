@@ -626,12 +626,21 @@ import { supabase, fetchAll } from 'boot/supabase'
 import ProgInfo from 'components/ProgInfo.vue'
 import MapaNotas from 'components/MapaNotas.vue'
 import { useNotasStore } from 'stores/notas'
+import { useAuthStore } from 'stores/auth'
 import { lerProgramacao, hashArquivo, ROTULO_PROGRAMACAO } from 'src/utils/programacao'
 import { gerarImagemImplantacao } from 'src/utils/imagemImplantacao'
 import { usarEstadoPersistido } from 'src/utils/estadoPersistido'
 
 const $q = useQuasar()
 const notasStore = useNotasStore()
+const auth = useAuthStore()
+
+/** nivel: 'editor' ou 'admin'. Avisa e devolve false quando o perfil não permite. */
+function exigir (nivel) {
+  if (auth.pode(nivel)) return true
+  $q.notify({ type: 'warning', message: 'Seu perfil não permite esta ação.', position: 'top', timeout: 2500 })
+  return false
+}
 
 const CONFIG_KEY = 'dropbox_programacao_url'
 const NOME_ARQUIVO = 'PROGRAMAÇÃO SEMANAL EQUIPE PLA.xlsx'
@@ -707,6 +716,7 @@ const apontarValido = computed(() => {
 })
 
 function abrirApontar (l) {
+  if (!exigir('editor')) return
   apontarLinha.value = l
   apontarQtd.value = l.postes_apontados ?? null
   apontarDialog.value = true
@@ -1064,6 +1074,7 @@ const colPgIncorreto = [
 ]
 
 function abrirEdicaoPg (p) {
+  if (!exigir('editor')) return
   pgEdicao.value = p
   pgNovo.value = ''
   pgDialogAberto.value = true
@@ -1084,6 +1095,7 @@ const colAntigos = [
 ]
 
 async function atualizarAntigo (p, antigo) {
+  if (!exigir('editor')) return false
   const { error } = await supabase.rpc('implantacao_marcar_antigo', { p_nota: p.nota, p_pg: p.pg, p_antigo: antigo })
   if (error) {
     $q.notify({ type: 'negative', message: 'Não foi possível atualizar: ' + error.message, position: 'top', timeout: 5000 })
@@ -1213,6 +1225,7 @@ async function carregar () {
 
 // Qualquer caminho de importação passa por aqui: grava a programação e aplica as mudanças seguras
 async function importarBuffer (buffer, { origem, arquivo }) {
+  if (!exigir('admin')) return
   ocupado.value = true
   try {
     const { registros, lidas, ignoradas } = lerProgramacao(buffer)
@@ -1240,12 +1253,13 @@ async function importarBuffer (buffer, { origem, arquivo }) {
 
 async function onArquivo (e) {
   const file = e.target.files[0]
-  if (!file) return
+  if (!file || !exigir('admin')) return
   e.target.value = ''
   await importarBuffer(await file.arrayBuffer(), { origem: 'upload', arquivo: file.name })
 }
 
 async function sincronizarDropbox () {
+  if (!exigir('admin')) return
   if (!dropboxUrl.value) { abrirConfig(); return }
   ocupado.value = true
   try {
@@ -1268,6 +1282,7 @@ async function sincronizarDropbox () {
 }
 
 function abrirConfig () {
+  if (!exigir('admin')) return
   configUrl.value = dropboxUrl.value
   configAberta.value = true
 }
@@ -1285,6 +1300,7 @@ async function salvarConfig () {
 }
 
 async function aplicarUma (linha) {
+  if (!exigir('admin')) return
   aplicando.value = linha.sap
   const { error } = await supabase.rpc('aplicar_programacao', { p_saps: [linha.sap] })
   aplicando.value = null
@@ -1296,6 +1312,7 @@ async function aplicarUma (linha) {
 }
 
 function confirmarAplicarTodas () {
+  if (!exigir('admin')) return
   $q.dialog({
     title: `Atualizar ${contagem.value.aplicar} notas no sistema?`,
     message: 'Só avança o status (ex.: Não Iniciado → Andamento). Nada que já esteja concluído, expurgado ou sem acesso é alterado.',

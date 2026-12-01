@@ -344,7 +344,7 @@
               />
             </template>
             <q-btn
-              v-if="['em_andamento', 'aguardando_etapa2', 'baixar_medidor', 'concluido'].includes(n.status)"
+              v-if="auth.isAdmin && ['em_andamento', 'aguardando_etapa2', 'baixar_medidor', 'concluido'].includes(n.status)"
               icon="delete_outline"
               color="negative"
               flat round dense size="sm"
@@ -453,7 +453,7 @@
             />
             <span v-else class="nc-hint">Não iniciado</span>
             <q-btn
-              v-if="['em_andamento', 'aguardando_etapa2', 'baixar_medidor', 'concluido'].includes(n.status)"
+              v-if="auth.isAdmin && ['em_andamento', 'aguardando_etapa2', 'baixar_medidor', 'concluido'].includes(n.status)"
               icon="delete_outline"
               color="negative"
               flat round dense size="sm"
@@ -829,7 +829,7 @@
                 <div class="bloco-cab">
                   <span class="bloco-titulo"><q-icon name="construction" size="18px" /> Etapa 1 · Registro de campo</span>
                   <q-btn
-                    v-if="registrosCampo.length"
+                    v-if="auth.isAdmin && registrosCampo.length"
                     icon="delete_sweep" flat round dense color="negative" aria-label="Apagar todos os registros do campo"
                     @click="apagarRegistrosCampo"
                   >
@@ -892,7 +892,7 @@
                         <q-btn flat round dense size="sm" icon="edit" color="primary" aria-label="Editar PG e fotos" @click="abrirEditarRegistro(r)">
                           <q-tooltip>Editar PG e fotos</q-tooltip>
                         </q-btn>
-                        <q-btn flat round dense size="sm" icon="delete_outline" color="negative" aria-label="Apagar registro" @click="apagarRegistro(r)">
+                        <q-btn v-if="auth.isAdmin" flat round dense size="sm" icon="delete_outline" color="negative" aria-label="Apagar registro" @click="apagarRegistro(r)">
                           <q-tooltip>Apagar registro</q-tooltip>
                         </q-btn>
                       </div>
@@ -988,6 +988,13 @@ import ProgInfo from 'components/ProgInfo.vue'
 const $q         = useQuasar()
 const notasStore = useNotasStore()
 const auth = useAuthStore()
+
+/** nivel: 'editor' ou 'admin'. Avisa e devolve false quando o perfil não permite. */
+function exigir (nivel) {
+  if (auth.pode(nivel)) return true
+  $q.notify({ type: 'warning', message: 'Seu perfil não permite esta ação.', position: 'top', timeout: 2500 })
+  return false
+}
 const subtituloAtualizacao = computed(() => {
   const d = notasStore.atualizadoEm
   if (!d) return notasStore.loading ? 'Carregando notas…' : 'Notas do último acesso'
@@ -1120,6 +1127,7 @@ const imprevistosNotaAtiva = computed(() =>
 )
 
 async function resolverImprevisto (imp) {
+  if (!exigir('editor')) return
   const { error } = await notasStore.resolverImprevistos([imp.id])
   if (error) $q.notify({ type: 'negative', message: 'Erro ao resolver imprevisto: ' + error.message })
   else $q.notify({ type: 'positive', message: 'Imprevisto marcado como resolvido.' })
@@ -1267,7 +1275,7 @@ const statusLegenda = [
 ]
 
 async function alterarStatus (novoStatus) {
-  if (!notaAtiva.value) return
+  if (!notaAtiva.value || !exigir('admin')) return
   const { error } = await notasStore.atualizarStatus(notaAtiva.value.nota, novoStatus)
   if (!error) {
     notaAtiva.value = { ...notaAtiva.value, status: novoStatus }
@@ -1285,6 +1293,7 @@ const editRegFotoInput = ref(null)
 const editRegPgValido = computed(() => /^[0-9]{8}$/.test(editRegPg.value || ''))
 
 function abrirEditarRegistro (r) {
+  if (!exigir('editor')) return
   editReg.value = r
   editRegPg.value = r.pg_numero
   editRegFotos.value = [r.foto_url, ...(r.fotos_extras || [])].filter(Boolean)
@@ -1316,7 +1325,7 @@ async function onFotoEscolhida (e) {
 
 async function salvarEdicaoRegistro () {
   const r = editReg.value
-  if (!r || !editRegPgValido.value) return
+  if (!r || !editRegPgValido.value || !exigir('editor')) return
   const novoPg = editRegPg.value
   const fotos = editRegFotos.value
   editRegSalvando.value = true
@@ -1346,6 +1355,7 @@ async function salvarEdicaoRegistro () {
 }
 
 async function apagarRegistro (reg) {
+  if (!exigir('admin')) return
   $q.dialog({
     title: 'Apagar registro?',
     message: `Remove o PG ${reg.pg_numero} dos registros de campo.`,
@@ -1361,7 +1371,7 @@ async function apagarRegistro (reg) {
 
 async function apagarRegistrosCampo () {
   const nota = notaAtiva.value?.nota
-  if (!nota) return
+  if (!nota || !exigir('admin')) return
 
   // Busca os IDs direto do banco para não depender do carregamento local
   const { data: regsDB, error: fetchErr } = await supabase
@@ -1462,6 +1472,7 @@ function removerFotoServico (i) {
 }
 
 async function salvarServico () {
+  if (!exigir('editor')) return
   if (!apontamentoId.value) {
     $q.notify({ type: 'warning', message: 'Esta nota ainda não tem a Etapa 2 registrada.', position: 'top' })
     return
@@ -1677,6 +1688,7 @@ function verFotosPoste (r) {
 function removerCliente (i) { clientes.splice(i, 1) }
 
 function confirmarApagar (g) {
+  if (!exigir('admin')) return
   const lista = g._notas.map(n => n.nota)
   const alvo  = lista.length > 1 ? `as ${lista.length} notas do projeto ${g.projeto_info_sap}` : `a nota ${lista[0]}`
   $q.dialog({
@@ -1711,6 +1723,7 @@ function confirmarApagar (g) {
 }
 
 async function removerBadge (g) {
+  if (!exigir('admin')) return
   const lista = g._notas.filter(n => n.apagada).map(n => n.nota)
   const { error } = await notasStore.removerMarcaApagada(lista)
   if (error) $q.notify({ type: 'negative', message: 'Erro ao remover marca: ' + error.message })
@@ -1721,6 +1734,7 @@ const podeConcluir = computed(() => ['aguardando_etapa2', 'baixar_medidor', 'con
 async function salvar (rascunho = false) {
   const n = notaAtiva.value
   if (!rascunho && !podeConcluir.value) return
+  if (!exigir('editor')) return
 
   const erros = []
   if (!clientes.length) { erros.push('pelo menos um cliente') }

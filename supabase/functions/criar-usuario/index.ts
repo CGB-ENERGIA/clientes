@@ -25,9 +25,11 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: erroAuth } = await admin.auth.getUser(token)
     if (erroAuth || !user) return json({ error: 'Não autenticado' }, 401)
 
-    const { data: quem } = await admin.from('profiles').select('role').eq('id', user.id).single()
-    const papel: string = quem?.role ?? 'viewer'
-    if (papel !== 'superadmin' && papel !== 'admin') return json({ error: 'Sem permissão' }, 403)
+    // Só o dono (matrícula 12690 no portal) gerencia usuários
+    const isOwner = user.app_metadata?.portal_matricula === '12690' ||
+      user.email?.toLowerCase() === 'italo.fontes@cgbengenharia.com.br'
+    if (!isOwner) return json({ error: 'Sem permissão' }, 403)
+    const papel = 'superadmin'
 
     const body = await req.json()
 

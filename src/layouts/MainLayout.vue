@@ -130,7 +130,7 @@ const userInitial = computed(() => {
 })
 
 const roleLabel = computed(() => {
-  const map = { superadmin: 'Superadmin', admin: 'Admin', viewer: 'Visualizador' }
+  const map = { superadmin: 'Superadmin', admin: 'Admin', editor: 'Editor', viewer: 'Visualizador' }
   return map[auth.role] ?? auth.role
 })
 
@@ -152,11 +152,13 @@ const navItems = [
   { to: '/historico', label: 'Histórico',   icon: 'history' },
   { to: '/notas',     label: 'Notas',       icon: 'table_chart', superadmin: true },
   { to: '/programacao', label: 'Programação', icon: 'event_note' },
-  { to: '/usuarios',  label: 'Usuários',    icon: 'group', superadmin: true }
+  { to: '/usuarios',  label: 'Usuários',    icon: 'group', owner: true }
 ]
 
-// Notas e Usuários: somente superadmin
-const navVisiveis = computed(() => navItems.filter(i => !i.superadmin || auth.isSuperadmin))
+// Notas: superadmin. Usuários: somente o dono (12690)
+const navVisiveis = computed(() => navItems.filter(i =>
+  (!i.superadmin || auth.isSuperadmin) && (!i.owner || auth.isOwner)
+))
 </script>
 
 <style scoped>

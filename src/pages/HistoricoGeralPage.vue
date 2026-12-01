@@ -111,10 +111,10 @@
 
         <template #body-cell-acoes="props">
           <q-td :props="props" class="text-center">
-            <q-btn icon="edit" flat round dense size="sm" color="primary" @click="abrirEdicao(props.row)">
+            <q-btn v-if="auth.isAdmin" icon="edit" flat round dense size="sm" color="primary" @click="abrirEdicao(props.row)">
               <q-tooltip>Editar</q-tooltip>
             </q-btn>
-            <q-btn icon="delete" flat round dense size="sm" color="negative" @click="confirmarExclusao(props.row)">
+            <q-btn v-if="auth.isAdmin" icon="delete" flat round dense size="sm" color="negative" @click="confirmarExclusao(props.row)">
               <q-tooltip>Excluir</q-tooltip>
             </q-btn>
           </q-td>
@@ -176,10 +176,12 @@ import { usarEstadoPersistido } from 'src/utils/estadoPersistido'
 import { useQuasar } from 'quasar'
 import * as XLSX from 'xlsx'
 import { useApontamentoStore } from 'stores/apontamento'
+import { useAuthStore } from 'stores/auth'
 import ClientesForm from 'components/ClientesForm.vue'
 
 const $q = useQuasar()
 const store = useApontamentoStore()
+const auth = useAuthStore()
 
 const bases = ['BACABAL', 'ITAPECURU MIRIM', 'SANTA INES', 'PEDREIRAS', 'PRESIDENTE DUTRA', 'BARRA DO CORDA']
 const filtros = ref({ base: '', pep: '', nota: '', dataInicio: '', dataFim: '' })
